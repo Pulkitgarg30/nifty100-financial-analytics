@@ -1,0 +1,115 @@
+version: "3.9"
+
+services:
+
+  # ── PostgreSQL Data Warehouse ─────────────────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: nifty100_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       nifty100_dw
+      POSTGRES_USER:     postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-nifty100pass}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d nifty100_dw"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis (Celery broker + result backend) ────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: nifty100_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Django Web Application ────────────────────────────────────────────────
+  webapp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nifty100_webapp
+    restart: unless-stopped
+    command: >
+      sh -c "python webapp/manage.py migrate --noinput &&
+             python webapp/manage.py collectstatic --noinput &&
+             gunicorn core.wsgi:application --bind 0.0.0.0:8000 --workers 3"
+    environment:
+      DJANGO_SETTINGS_MODULE: core.settings.production
+      DB_HOST:     postgres
+      DB_PORT:     5432
+      DB_NAME:     nifty100_dw
+      DB_USER:     postgres
+      DB_PASSWORD: ${DB_PASSWORD:-nifty100pass}
+      REDIS_URL:   redis://redis:6379/0
+      SECRET_KEY:  ${DJANGO_SECRET_KEY:-change-me-in-production}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
+    ports:
+      - "8000:8000"
+    volumes:
+      - static_files:/app/staticfiles
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # ── Celery Worker ─────────────────────────────────────────────────────────
+  celery_worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nifty100_celery
+    restart: unless-stopped
+    command: celery -A core worker --loglevel=info --concurrency=2
+    working_dir: /app/webapp
+    environment:
+      DJANGO_SETTINGS_MODULE: core.settings.production
+      DB_HOST:     postgres
+      DB_PORT:     5432
+      DB_NAME:     nifty100_dw
+      DB_USER:     postgres
+      DB_PASSWORD: ${DB_PASSWORD:-nifty100pass}
+      REDIS_URL:   redis://redis:6379/0
+      SECRET_KEY:  ${DJANGO_SECRET_KEY:-change-me-in-production}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # ── Celery Beat (scheduler) ───────────────────────────────────────────────
+  celery_beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nifty100_beat
+    restart: unless-stopped
+    command: celery -A core beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    working_dir: /app/webapp
+    environment:
+      DJANGO_SETTINGS_MODULE: core.settings.production
+      DB_HOST:     postgres
+      DB_NAME:     nifty100_dw
+      DB_USER:     postgres
+      DB_PASSWORD: ${DB_PASSWORD:-nifty100pass}
+      REDIS_URL:   redis://redis:6379/0
+      SECRET_KEY:  ${DJANGO_SECRET_KEY:-change-me-in-production}
+    depends_on:
+      - celery_worker
+
+volumes:
+  postgres_data:
+  static_files:

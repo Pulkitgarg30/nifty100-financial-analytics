@@ -1,0 +1,95 @@
+symbol,sector,sub_sector
+ABB,Pharma,Pharmaceuticals
+ADANIENSOL,Energy,Power Transmission
+ADANIENT,Conglomerate,Diversified
+ADANIGREEN,Energy,Renewable Power
+ADANIPORTS,Infrastructure,Ports & Logistics
+ADANIPOWER,Energy,Thermal Power
+AMBUJACEM,Cement,Cement
+APOLLOHOSP,Healthcare,Hospitals & Diagnostics
+ASIANPAINT,Paints,Paints & Coatings
+ATGL,Energy,Gas Distribution
+AXISBANK,Banking,Private Bank
+BAJAJ-AUTO,Auto,Two & Three Wheelers
+BAJAJFINSV,Finance,NBFC
+BAJAJHLDNG,Finance,Holding Company
+BAJFINANCE,Finance,NBFC
+BANKBARODA,Banking,PSU Bank
+BEL,Defence,Electronics & Defence
+BHARTIARTL,Telecom,Telecom Services
+BHEL,Capital Goods,Heavy Electricals
+BOSCHLTD,Auto,Auto Components
+BPCL,Energy,Oil Refining & Marketing
+BRITANNIA,Consumer Goods,FMCG
+CANBK,Banking,PSU Bank
+CHOLAFIN,Finance,NBFC
+CIPLA,Pharma,Pharmaceuticals
+COALINDIA,Mining,Coal Mining
+DABUR,Consumer Goods,FMCG
+DIVISLAB,Pharma,Pharmaceuticals
+DLF,Real Estate,Residential & Commercial
+DMART,Retail,Supermarkets
+DRREDDY,Pharma,Pharmaceuticals
+EICHERMOT,Auto,Two Wheelers & Commercial Vehicles
+GAIL,Energy,Gas Distribution
+GODREJCP,Consumer Goods,FMCG
+GRASIM,Conglomerate,Diversified
+HAL,Defence,Aerospace & Defence
+HAVELLS,Capital Goods,Electricals & Consumer Durables
+HCLTECH,IT,IT Services
+HDFCBANK,Banking,Private Bank
+HDFCLIFE,Insurance,Life Insurance
+HEROMOTOCO,Auto,Two Wheelers
+HINDALCO,Metals,Aluminium
+HINDUNILVR,Consumer Goods,FMCG
+ICICIBANK,Banking,Private Bank
+ICICIGI,Insurance,General Insurance
+ICICIPRULI,Insurance,Life Insurance
+INDIGO,Aviation,Airlines
+INDUSINDBK,Banking,Private Bank
+INFY,IT,IT Services
+IOC,Energy,Oil Refining & Marketing
+IRCTC,Transport,Railways & Tourism
+IRFC,Finance,Infrastructure Finance
+ITC,Consumer Goods,FMCG & Conglomerate
+JINDALSTEL,Metals,Steel
+JIOFIN,Finance,NBFC
+JSWENERGY,Energy,Power Generation
+JSWSTEEL,Metals,Steel
+KOTAKBANK,Banking,Private Bank
+LICI,Insurance,Life Insurance
+LODHA,Real Estate,Residential Development
+LT,Capital Goods,Engineering & Construction
+LTIM,IT,IT Services
+M&M,Auto,SUV & Tractors
+MARUTI,Auto,Passenger Vehicles
+MOTHERSON,Auto,Auto Components
+NAUKRI,Technology,Internet Services
+NESTLEIND,Consumer Goods,FMCG
+NHPC,Energy,Hydro Power
+NTPC,Energy,Thermal Power
+ONGC,Energy,Oil & Gas Exploration
+PFC,Finance,Infrastructure Finance
+PIDILITIND,Chemicals,Adhesives & Construction Chemicals
+PNB,Banking,PSU Bank
+POWERGRID,Energy,Power Transmission
+RECLTD,Finance,Infrastructure Finance
+RELIANCE,Conglomerate,Oil Gas Telecom Retail
+SBILIFE,Insurance,Life Insurance
+SBIN,Banking,PSU Bank
+SHREECEM,Cement,Cement
+SHRIRAMFIN,Finance,NBFC
+SIEMENS,Capital Goods,Industrial Automation
+SUNPHARMA,Pharma,Pharmaceuticals
+TATACONSUM,Consumer Goods,FMCG
+TATAMOTORS,Auto,Passenger & Commercial Vehicles
+TATAPOWER,Energy,Power Generation
+TATASTEEL,Metals,Steel
+TCS,IT,IT Services
+TECHM,IT,IT Services
+TITAN,Retail,Jewellery & Lifestyle
+TORNTPHARM,Pharma,Pharmaceuticals
+TRENT,Retail,Apparel & Fashion
+TVSMOTOR,Auto,Two Wheelers
+WIPRO,IT,IT Services
+ZOMATO,Technology,Food Delivery

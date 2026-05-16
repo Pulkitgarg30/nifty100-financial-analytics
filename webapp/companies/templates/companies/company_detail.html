@@ -1,0 +1,247 @@
+{% extends "companies/base.html" %}
+{% block title %}{{ company.symbol }} — {{ company.company_name }}{% endblock %}
+
+{% block content %}
+
+<!-- Header -->
+<div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+  <div>
+    <h2 class="fw-bold mb-0" style="color:var(--primary)">{{ company.symbol }}</h2>
+    <div class="text-muted">{{ company.company_name }}</div>
+    {% if company.sector %}
+    <span class="badge bg-primary mt-1">{{ company.sector }}</span>
+    {% if company.sub_sector %}
+    <span class="badge bg-secondary mt-1">{{ company.sub_sector }}</span>
+    {% endif %}
+    {% endif %}
+  </div>
+  {% if ml_score %}
+  <div class="ms-auto text-end">
+    <span class="badge-health health-{{ ml_score.health_label }}">
+      {{ ml_score.health_label }}
+    </span>
+    <div class="text-muted small mt-1">Health Score: <strong>{{ ml_score.overall_score }}/100</strong></div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Key Metrics Row -->
+<div class="row g-3 mb-4">
+  {% for label, value, unit in metrics %}
+  <div class="col-6 col-md-3">
+    <div class="card metric-card p-3 text-center">
+      <div class="value">{{ value }}{% if unit %}<small class="text-muted fs-6">{{ unit }}</small>{% endif %}</div>
+      <div class="label mt-1">{{ label }}</div>
+    </div>
+  </div>
+  {% endfor %}
+  <div class="col-6 col-md-3">
+    <div class="card metric-card p-3 text-center">
+      <div class="value">{{ company.roce_pct|floatformat:1 }}<small class="text-muted fs-6">%</small></div>
+      <div class="label mt-1">ROCE</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card metric-card p-3 text-center">
+      <div class="value">{{ company.roe_pct|floatformat:1 }}<small class="text-muted fs-6">%</small></div>
+      <div class="label mt-1">ROE</div>
+    </div>
+  </div>
+  {% if pl_latest %}
+  <div class="col-6 col-md-3">
+    <div class="card metric-card p-3 text-center">
+      <div class="value">{{ pl_latest.net_profit_margin_pct|floatformat:1 }}<small class="text-muted fs-6">%</small></div>
+      <div class="label mt-1">Net Profit Margin</div>
+    </div>
+  </div>
+  {% endif %}
+  {% if bs_latest %}
+  <div class="col-6 col-md-3">
+    <div class="card metric-card p-3 text-center">
+      <div class="value">{{ bs_latest.debt_to_equity|floatformat:2 }}<small class="text-muted fs-6">x</small></div>
+      <div class="label mt-1">Debt / Equity</div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ML Score Breakdown -->
+{% if ml_score %}
+<div class="card p-4 mb-4">
+  <h5 class="fw-bold mb-3">Health Score Breakdown</h5>
+  <div class="row g-3">
+    {% for dim, score in score_dims %}
+    <div class="col-md-4">
+      <div class="d-flex justify-content-between mb-1">
+        <span class="small">{{ dim }}</span>
+        <span class="small fw-bold">{{ score }}/100</span>
+      </div>
+      <div class="score-bar">
+        <div class="score-bar-fill"
+             style="width:{{ score }}%;
+                    background: {% if score >= 65 %}#4caf50{% elif score >= 50 %}#ffc107{% elif score >= 35 %}#ff9800{% else %}#f44336{% endif %}">
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-4 mb-4">
+  <!-- Revenue & Profit Chart -->
+  <div class="col-lg-6">
+    <div class="card p-4">
+      <h6 class="fw-bold mb-3">Revenue vs Net Profit (₹ Cr)</h6>
+      <canvas id="plChart"></canvas>
+    </div>
+  </div>
+  <!-- NPM % Chart -->
+  <div class="col-lg-6">
+    <div class="card p-4">
+      <h6 class="fw-bold mb-3">Net Profit Margin %</h6>
+      <canvas id="marginChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- Balance Sheet Chart -->
+  <div class="col-lg-6">
+    <div class="card p-4">
+      <h6 class="fw-bold mb-3">Debt-to-Equity Ratio</h6>
+      <canvas id="deChart"></canvas>
+    </div>
+  </div>
+  <!-- Cash Flow Chart -->
+  <div class="col-lg-6">
+    <div class="card p-4">
+      <h6 class="fw-bold mb-3">Cash Flow (₹ Cr)</h6>
+      <canvas id="cfChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Pros & Cons -->
+{% if pros or cons %}
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="card p-4">
+      <h6 class="fw-bold text-success mb-3">✅ Pros</h6>
+      <ul class="mb-0">
+        {% for p in pros %}<li>{{ p.description }}</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card p-4">
+      <h6 class="fw-bold text-danger mb-3">❌ Cons</h6>
+      <ul class="mb-0">
+        {% for c in cons %}<li>{{ c.description }}</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Company Info + Annual Reports -->
+<div class="row g-4 mb-4">
+  {% if company.about_company %}
+  <div class="col-lg-8">
+    <div class="card p-4">
+      <h6 class="fw-bold mb-2">About {{ company.company_name }}</h6>
+      <p class="text-muted mb-0">{{ company.about_company }}</p>
+      <div class="mt-3 d-flex gap-2 flex-wrap">
+        {% if company.website %}<a href="{{ company.website }}" class="btn btn-sm btn-outline-primary" target="_blank">Website</a>{% endif %}
+        {% if company.nse_profile %}<a href="{{ company.nse_profile }}" class="btn btn-sm btn-outline-success" target="_blank">NSE</a>{% endif %}
+        {% if company.bse_profile %}<a href="{{ company.bse_profile }}" class="btn btn-sm btn-outline-warning" target="_blank">BSE</a>{% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+  {% if docs %}
+  <div class="col-lg-4">
+    <div class="card p-4">
+      <h6 class="fw-bold mb-2">Annual Reports</h6>
+      <ul class="list-unstyled mb-0">
+        {% for doc in docs %}
+        <li><a href="{{ doc.annual_report_url }}" target="_blank" class="text-decoration-none">
+          📄 FY{{ doc.fiscal_year }}
+        </a></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const plData  = {{ pl_chart|safe }};
+const bsData  = {{ bs_chart|safe }};
+const cfData  = {{ cf_chart|safe }};
+
+// Revenue vs Profit
+new Chart(document.getElementById("plChart"), {
+  type: "bar",
+  data: {
+    labels: plData.labels,
+    datasets: [
+      { label: "Sales", data: plData.sales, backgroundColor: "rgba(21,101,192,.6)" },
+      { label: "Net Profit", data: plData.net_profit, backgroundColor: "rgba(26,122,74,.6)" },
+    ]
+  },
+  options: { responsive: true, plugins: { legend: { position: "top" } } }
+});
+
+// NPM %
+new Chart(document.getElementById("marginChart"), {
+  type: "line",
+  data: {
+    labels: plData.labels,
+    datasets: [{
+      label: "NPM %",
+      data: plData.net_profit_margin_pct,
+      borderColor: "#1565c0",
+      backgroundColor: "rgba(21,101,192,.1)",
+      fill: true,
+      tension: 0.4,
+    }]
+  },
+  options: { responsive: true, plugins: { legend: { position: "top" } } }
+});
+
+// D/E Ratio
+new Chart(document.getElementById("deChart"), {
+  type: "line",
+  data: {
+    labels: bsData.labels,
+    datasets: [{
+      label: "Debt / Equity",
+      data: bsData.debt_to_equity,
+      borderColor: "#f44336",
+      backgroundColor: "rgba(244,67,54,.1)",
+      fill: true,
+      tension: 0.3,
+    }]
+  },
+  options: { responsive: true, plugins: { legend: { position: "top" } } }
+});
+
+// Cash Flow
+new Chart(document.getElementById("cfChart"), {
+  type: "bar",
+  data: {
+    labels: cfData.labels,
+    datasets: [
+      { label: "Operating",  data: cfData.operating_activity, backgroundColor: "rgba(26,122,74,.6)" },
+      { label: "Investing",  data: cfData.investing_activity, backgroundColor: "rgba(255,152,0,.6)" },
+      { label: "Free CF",    data: cfData.free_cash_flow,     type: "line", borderColor: "#1565c0", fill: false },
+    ]
+  },
+  options: { responsive: true, plugins: { legend: { position: "top" } } }
+});
+</script>
+{% endblock %}

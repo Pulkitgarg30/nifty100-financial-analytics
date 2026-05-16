@@ -1,0 +1,390 @@
+// =============================================================================
+// ALL DAX MEASURES — Nifty 100 Financial Analytics (7 Dashboards)
+// Paste each measure into its respective table in Power BI Desktop
+// Home → New Measure → paste → Enter
+// =============================================================================
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TABLE: fact_profit_loss
+// ─────────────────────────────────────────────────────────────────────────────
+
+[Latest Sales] =
+VAR latestNonTTM =
+    CALCULATE(
+        MAX(fact_profit_loss[year_id]),
+        FILTER(ALL(dim_year), dim_year[is_ttm] = FALSE())
+    )
+RETURN
+    CALCULATE(SUM(fact_profit_loss[sales]), fact_profit_loss[year_id] = latestNonTTM)
+
+[Latest Net Profit] =
+VAR latestNonTTM =
+    CALCULATE(
+        MAX(fact_profit_loss[year_id]),
+        FILTER(ALL(dim_year), dim_year[is_ttm] = FALSE())
+    )
+RETURN
+    CALCULATE(SUM(fact_profit_loss[net_profit]), fact_profit_loss[year_id] = latestNonTTM)
+
+[Net Profit Margin %] =
+DIVIDE(SUM(fact_profit_loss[net_profit]), SUM(fact_profit_loss[sales])) * 100
+
+[OPM %] =
+DIVIDE(SUM(fact_profit_loss[operating_profit]), SUM(fact_profit_loss[sales])) * 100
+
+[Interest Coverage] =
+DIVIDE(SUM(fact_profit_loss[operating_profit]), SUM(fact_profit_loss[interest]))
+
+[Expense Ratio %] =
+DIVIDE(SUM(fact_profit_loss[expenses]), SUM(fact_profit_loss[sales])) * 100
+
+[Latest EPS] =
+VAR latestNonTTM =
+    CALCULATE(
+        MAX(fact_profit_loss[year_id]),
+        FILTER(ALL(dim_year), dim_year[is_ttm] = FALSE())
+    )
+RETURN
+    CALCULATE(MAX(fact_profit_loss[eps]), fact_profit_loss[year_id] = latestNonTTM)
+
+[Revenue YoY Growth %] =
+VAR currentYear  = MAX(dim_year[sort_order])
+VAR currentSales = SUM(fact_profit_loss[sales])
+VAR priorSales =
+    CALCULATE(
+        SUM(fact_profit_loss[sales]),
+        FILTER(ALL(dim_year), dim_year[sort_order] = currentYear - 1)
+    )
+RETURN DIVIDE(currentSales - priorSales, ABS(priorSales)) * 100
+
+[Profit YoY Growth %] =
+VAR currentYear   = MAX(dim_year[sort_order])
+VAR currentProfit = SUM(fact_profit_loss[net_profit])
+VAR priorProfit =
+    CALCULATE(
+        SUM(fact_profit_loss[net_profit]),
+        FILTER(ALL(dim_year), dim_year[sort_order] = currentYear - 1)
+    )
+RETURN DIVIDE(currentProfit - priorProfit, ABS(priorProfit)) * 100
+
+[Avg OPM % (Sector)] =
+CALCULATE(
+    AVERAGEX(VALUES(dim_company[symbol]), [OPM %]),
+    ALL(dim_company[company_name])
+)
+
+[Total Nifty Revenue] =
+CALCULATE(SUM(fact_profit_loss[sales]), ALL(dim_company))
+
+[Total Nifty Net Profit] =
+CALCULATE(SUM(fact_profit_loss[net_profit]), ALL(dim_company))
+
+[OPM % Latest Year] =
+VAR latestNonTTM =
+    CALCULATE(
+        MAX(fact_profit_loss[year_id]),
+        FILTER(ALL(dim_year), dim_year[is_ttm] = FALSE())
+    )
+RETURN
+    CALCULATE([OPM %], fact_profit_loss[year_id] = latestNonTTM)
+
+[Consistent Revenue Grower Flag] =
+VAR yearsWithGrowth =
+    COUNTROWS(
+        FILTER(
+            VALUES(dim_year[year_id]),
+            [Revenue YoY Growth %] > 0
+        )
+    )
+VAR totalYears = COUNTROWS(VALUES(dim_year[year_id]))
+RETURN IF(yearsWithGrowth >= 5 && totalYears >= 5, 1, 0)
+
+[Consistent Dividend Payer Flag] =
+VAR yearsWithDividend =
+    COUNTROWS(
+        FILTER(
+            VALUES(dim_year[year_id]),
+            MAX(fact_profit_loss[dividend_payout]) > 0
+        )
+    )
+RETURN IF(yearsWithDividend >= 5, 1, 0)
+
+[OPM % Improvement 3Y] =
+VAR latestYear =
+    CALCULATE(MAX(fact_profit_loss[year_id]), FILTER(ALL(dim_year), dim_year[is_ttm] = FALSE()))
+VAR threeYearsAgo = latestYear - 3
+VAR latestOPM  = CALCULATE([OPM %], fact_profit_loss[year_id] = latestYear)
+VAR prior3YOPM = CALCULATE([OPM %], fact_profit_loss[year_id] = threeYearsAgo)
+RETURN latestOPM - prior3YOPM
+
+[Interest Coverage Status] =
+VAR ic = [Interest Coverage]
+RETURN
+    IF(ISBLANK(ic), "N/A",
+    IF(ic > 5,  "Safe",
+    IF(ic > 2,  "Adequate",
+    IF(ic > 1,  "Tight",
+    "Danger"))))
+
+[ROE Last Year] =
+VAR latestNonTTM =
+    CALCULATE(
+        MAX(fact_profit_loss[year_id]),
+        FILTER(ALL(dim_year), dim_year[is_ttm] = FALSE())
+    )
+RETURN
+    CALCULATE(MAX(dim_company[roe_pct]))
+
+[Avg ROE All Companies] =
+AVERAGEX(ALL(dim_company), dim_company[roe_pct])
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TABLE: fact_balance_sheet
+// ─────────────────────────────────────────────────────────────────────────────
+
+[Debt to Equity] =
+VAR equity = SUM(fact_balance_sheet[equity_capital]) + SUM(fact_balance_sheet[reserves])
+RETURN DIVIDE(SUM(fact_balance_sheet[borrowings]), equity)
+
+[Debt to Equity Latest] =
+VAR latestNonTTM =
+    CALCULATE(
+        MAX(fact_balance_sheet[year_id]),
+        FILTER(ALL(dim_year), dim_year[is_ttm] = FALSE())
+    )
+RETURN
+    CALCULATE([Debt to Equity], fact_balance_sheet[year_id] = latestNonTTM)
+
+[Equity Ratio] =
+VAR equity = SUM(fact_balance_sheet[equity_capital]) + SUM(fact_balance_sheet[reserves])
+RETURN DIVIDE(equity, SUM(fact_balance_sheet[total_assets]))
+
+[Net Worth] =
+SUM(fact_balance_sheet[equity_capital]) + SUM(fact_balance_sheet[reserves])
+
+[Total Debt] = SUM(fact_balance_sheet[borrowings])
+
+[Debt Free Flag] =
+VAR latestDE = [Debt to Equity Latest]
+RETURN IF(latestDE <= 0.1, "Debt Free", "Has Debt")
+
+[D/E Status] =
+VAR de = [Debt to Equity Latest]
+RETURN
+    IF(ISBLANK(de), "N/A",
+    IF(de = 0,   "Debt Free",
+    IF(de < 0.5, "Low",
+    IF(de < 1.5, "Moderate",
+    IF(de < 3,   "High",
+    "Very High")))))
+
+[D/E YoY Change] =
+VAR currentYear = MAX(dim_year[sort_order])
+VAR currentDE =
+    CALCULATE([Debt to Equity], FILTER(ALL(dim_year), dim_year[sort_order] = currentYear))
+VAR priorDE =
+    CALCULATE([Debt to Equity], FILTER(ALL(dim_year), dim_year[sort_order] = currentYear - 1))
+RETURN currentDE - priorDE
+
+[Asset Turnover] =
+DIVIDE(SUM(fact_profit_loss[sales]), SUM(fact_balance_sheet[total_assets]))
+
+[Return on Assets %] =
+DIVIDE(SUM(fact_profit_loss[net_profit]), SUM(fact_balance_sheet[total_assets])) * 100
+
+[Avg D/E Sector] =
+CALCULATE(
+    AVERAGEX(VALUES(dim_company[symbol]), [Debt to Equity Latest]),
+    ALL(dim_company[company_name])
+)
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TABLE: fact_cash_flow
+// ─────────────────────────────────────────────────────────────────────────────
+
+[Free Cash Flow] =
+SUM(fact_cash_flow[operating_activity]) + SUM(fact_cash_flow[investing_activity])
+
+[FCF Latest] =
+VAR latestNonTTM =
+    CALCULATE(
+        MAX(fact_cash_flow[year_id]),
+        FILTER(ALL(dim_year), dim_year[is_ttm] = FALSE())
+    )
+RETURN
+    CALCULATE([Free Cash Flow], fact_cash_flow[year_id] = latestNonTTM)
+
+[Cash Conversion Ratio] =
+DIVIDE(SUM(fact_cash_flow[operating_activity]), SUM(fact_profit_loss[net_profit]))
+
+[FCF Positive Years %] =
+VAR totalYears    = COUNTROWS(FILTER(VALUES(dim_year[year_id]), dim_year[is_ttm] = FALSE()))
+VAR positiveYears =
+    COUNTROWS(
+        FILTER(
+            VALUES(dim_year[year_id]),
+            CALCULATE([Free Cash Flow]) > 0
+        )
+    )
+RETURN DIVIDE(positiveYears, totalYears) * 100
+
+[FCF Color] =
+IF([Free Cash Flow] >= 0, "Green", "Red")
+
+[Operating vs Net Profit Divergence] =
+SUM(fact_cash_flow[operating_activity]) - SUM(fact_profit_loss[net_profit])
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TABLE: fact_analysis
+// ─────────────────────────────────────────────────────────────────────────────
+
+[Sales CAGR 10Y] =
+CALCULATE(MAX(fact_analysis[value_pct]),
+    fact_analysis[metric_name] = "compounded_sales_growth",
+    fact_analysis[period_label] = "10Y")
+
+[Sales CAGR 5Y] =
+CALCULATE(MAX(fact_analysis[value_pct]),
+    fact_analysis[metric_name] = "compounded_sales_growth",
+    fact_analysis[period_label] = "5Y")
+
+[Sales CAGR 3Y] =
+CALCULATE(MAX(fact_analysis[value_pct]),
+    fact_analysis[metric_name] = "compounded_sales_growth",
+    fact_analysis[period_label] = "3Y")
+
+[Sales CAGR TTM] =
+CALCULATE(MAX(fact_analysis[value_pct]),
+    fact_analysis[metric_name] = "compounded_sales_growth",
+    fact_analysis[period_label] = "TTM")
+
+[Profit CAGR 10Y] =
+CALCULATE(MAX(fact_analysis[value_pct]),
+    fact_analysis[metric_name] = "compounded_profit_growth",
+    fact_analysis[period_label] = "10Y")
+
+[Profit CAGR 5Y] =
+CALCULATE(MAX(fact_analysis[value_pct]),
+    fact_analysis[metric_name] = "compounded_profit_growth",
+    fact_analysis[period_label] = "5Y")
+
+[Profit CAGR 3Y] =
+CALCULATE(MAX(fact_analysis[value_pct]),
+    fact_analysis[metric_name] = "compounded_profit_growth",
+    fact_analysis[period_label] = "3Y")
+
+[Stock CAGR 10Y] =
+CALCULATE(MAX(fact_analysis[value_pct]),
+    fact_analysis[metric_name] = "stock_price_cagr",
+    fact_analysis[period_label] = "10Y")
+
+[Stock CAGR 5Y] =
+CALCULATE(MAX(fact_analysis[value_pct]),
+    fact_analysis[metric_name] = "stock_price_cagr",
+    fact_analysis[period_label] = "5Y")
+
+[Stock CAGR 3Y] =
+CALCULATE(MAX(fact_analysis[value_pct]),
+    fact_analysis[metric_name] = "stock_price_cagr",
+    fact_analysis[period_label] = "3Y")
+
+[ROE from Analysis TTM] =
+CALCULATE(MAX(fact_analysis[value_pct]),
+    fact_analysis[metric_name] = "roe_percentage",
+    fact_analysis[period_label] = "TTM")
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TABLE: fact_ml_scores
+// ─────────────────────────────────────────────────────────────────────────────
+
+[Health Score] =
+CALCULATE(MAX(fact_ml_scores[overall_score]))
+
+[Health Label] =
+CALCULATE(SELECTEDVALUE(fact_ml_scores[health_label]))
+
+[Profitability Score] = CALCULATE(MAX(fact_ml_scores[profitability_score]))
+[Growth Score]        = CALCULATE(MAX(fact_ml_scores[growth_score]))
+[Leverage Score]      = CALCULATE(MAX(fact_ml_scores[leverage_score]))
+[Cashflow Score]      = CALCULATE(MAX(fact_ml_scores[cashflow_score]))
+[Dividend Score]      = CALCULATE(MAX(fact_ml_scores[dividend_score]))
+[Trend Score]         = CALCULATE(MAX(fact_ml_scores[trend_score]))
+
+[Companies Excellent] =
+COUNTROWS(FILTER(ALL(fact_ml_scores), fact_ml_scores[health_label] = "EXCELLENT"))
+
+[Companies Good] =
+COUNTROWS(FILTER(ALL(fact_ml_scores), fact_ml_scores[health_label] = "GOOD"))
+
+[Companies Average] =
+COUNTROWS(FILTER(ALL(fact_ml_scores), fact_ml_scores[health_label] = "AVERAGE"))
+
+[Companies Weak] =
+COUNTROWS(FILTER(ALL(fact_ml_scores), fact_ml_scores[health_label] = "WEAK"))
+
+[Companies Poor] =
+COUNTROWS(FILTER(ALL(fact_ml_scores), fact_ml_scores[health_label] = "POOR"))
+
+[Companies Weak or Poor] =
+[Companies Weak] + [Companies Poor]
+
+[Sector Avg Health Score] =
+CALCULATE(
+    AVERAGEX(VALUES(dim_company[symbol]), [Health Score]),
+    ALL(dim_company[company_name])
+)
+
+[Health Score Color] =
+VAR s = [Health Score]
+RETURN
+    IF(s >= 80, "#1a7a4a",
+    IF(s >= 65, "#4caf50",
+    IF(s >= 50, "#ffc107",
+    IF(s >= 35, "#ff9800",
+    "#f44336"))))
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TABLE: dim_company
+// ─────────────────────────────────────────────────────────────────────────────
+
+[Total Companies] =
+COUNTROWS(ALL(dim_company))
+
+[Companies in Sector] =
+COUNTROWS(VALUES(dim_company[symbol]))
+
+[Selected Company Name] =
+SELECTEDVALUE(dim_company[company_name], "All Companies")
+
+[ROCE] = MAX(dim_company[roce_pct])
+[ROE]  = MAX(dim_company[roe_pct])
+
+[Avg ROCE All] = AVERAGEX(ALL(dim_company), dim_company[roce_pct])
+[Avg ROE All]  = AVERAGEX(ALL(dim_company), dim_company[roe_pct])
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// KPI / TRAFFIC LIGHT MEASURES
+// ─────────────────────────────────────────────────────────────────────────────
+
+[D/E Traffic Light] =
+VAR de = [Debt to Equity Latest]
+RETURN IF(de <= 0.5, "🟢", IF(de <= 1.5, "🟡", IF(de <= 3, "🟠", "🔴")))
+
+[OPM Traffic Light] =
+VAR opm = [OPM % Latest Year]
+RETURN IF(opm >= 20, "🟢", IF(opm >= 10, "🟡", IF(opm >= 5, "🟠", "🔴")))
+
+[Coverage Traffic Light] =
+VAR ic = [Interest Coverage]
+RETURN IF(ic > 5, "🟢", IF(ic > 2, "🟡", IF(ic > 1, "🟠", "🔴")))
+
+[Revenue Trend Arrow] =
+VAR g = [Revenue YoY Growth %]
+RETURN IF(ISBLANK(g), "—", IF(g > 15, "▲▲", IF(g > 0, "▲", IF(g > -10, "▼", "▼▼"))))

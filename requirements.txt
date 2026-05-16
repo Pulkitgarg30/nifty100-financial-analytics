@@ -1,0 +1,35 @@
+# ── ETL & Data Engineering ────────────────────────────────────────────────────
+pandas>=2.1.0
+openpyxl>=3.1.0
+sqlalchemy>=2.0.0
+psycopg2-binary>=2.9.0
+python-dotenv>=1.0.0
+numpy>=1.26.0
+scipy>=1.11.0
+
+# ── ML & Analytics ────────────────────────────────────────────────────────────
+scikit-learn>=1.4.0
+matplotlib>=3.8.0
+seaborn>=0.13.0
+
+# ── Dashboard (Streamlit prototype) ──────────────────────────────────────────
+streamlit>=1.35.0
+plotly>=5.20.0
+
+# ── Django Web Application ────────────────────────────────────────────────────
+django>=4.2.0,<5.0
+djangorestframework>=3.14.0
+drf-spectacular>=0.27.0
+django-cors-headers>=4.3.0
+django-filter>=23.5
+celery>=5.3.0
+redis>=5.0.0
+django-celery-beat>=2.6.0
+django-celery-results>=2.5.0
+gunicorn>=21.2.0
+whitenoise>=6.6.0
+
+# ── Notebooks ─────────────────────────────────────────────────────────────────
+jupyter>=1.0.0
+ipykernel>=6.29.0
+statsmodels>=0.14.0
